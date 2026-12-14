@@ -762,6 +762,10 @@ add "last session only" tag to session analysis
 
 add "Compare to:" label before tags, or "compare Today's Shoulders and arms to other Shoulders And Arms workouts:" or something like that
 
+### 12/13
+
+refresh time frame needs to be called when decreasing the multiplier; currently only updates when increasing.
+
 </details>
 
 <details>
