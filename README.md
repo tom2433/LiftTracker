@@ -764,7 +764,7 @@ add "Compare to:" label before tags, or "compare Today's Shoulders and arms to o
 
 ### 12/13
 
-refresh time frame needs to be called when decreasing the multiplier; currently only updates when increasing.
+refresh time frame needs to be called when decreasing the multiplier; currently only updates when increasing (only for session summary time frame).
 
 </details>
 
