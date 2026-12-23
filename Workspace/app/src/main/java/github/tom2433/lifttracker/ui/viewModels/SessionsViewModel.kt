@@ -1907,7 +1907,7 @@ class SessionsViewModel(
 
         // if the modified TimeFrameOptionState is currently active, then indicate that the
         // timeFrame is pending refresh
-        if (timeFrameType == _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType()) {
+        if (timeFrameType == _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType()) {
             _sessionsUiState.update { currentState ->
                 currentState.copy(
                     sessionTimeFramePendingRefresh = true
@@ -2036,6 +2036,18 @@ data class SessionsUiState(
         TimeFrameType.getDefaultFilterMap(),
     val timeFramePendingRefresh: Boolean = false
 )
+
+data class TimeFrameState(
+    val filterMap: Map<TimeFrameType, TimeFrameOptionState> = TimeFrameType.getDefaultFilterMap(),
+    val pendingRefresh: Boolean = false,
+    val displayLabel: String =
+        TimeFrameOptionState(TimeFrameType.getDefaultTimeFrameType()).getDisplayLabel(),
+    val sectionExpanded: Boolean = false,
+    val sectionStage1Expanded: Boolean = false,
+    val sectionStage2Expanded: Boolean = false
+) {
+    // TODO :)
+}
 
 data class FilterState(
     val selectedElementName: String? = null,
