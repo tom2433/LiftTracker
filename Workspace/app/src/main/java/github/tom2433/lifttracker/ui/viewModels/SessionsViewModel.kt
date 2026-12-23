@@ -553,18 +553,27 @@ class SessionsViewModel(
         refresh(true)
     }
 
+    /**
+     * Refreshes the screen-level timeframe.
+     */
     fun refreshTimeFrame() {
         val activeTimeFrameType: TimeFrameType =
             _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType() ?: return
         timeFrameSelected(activeTimeFrameType)
     }
 
+    /**
+     * Refreshes the session-level timeframe.
+     */
     fun refreshSessionTimeFrame() {
         val activeTimeFrameType: TimeFrameType =
             _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType() ?: return
         sessionTimeFrameSelected(activeTimeFrameType)
     }
 
+    /**
+     * Selects a specific screen-level timeframe.
+     */
     fun timeFrameSelected(newTimeFrameType: TimeFrameType) {
         // update active time frame (for visual purposes), and hide refresh button
         _sessionsUiState.update { currentState ->
@@ -624,6 +633,9 @@ class SessionsViewModel(
         closeTimeFrameSection()
     }
 
+    /**
+     * Selects a specific session-level timeframe.
+     */
     fun sessionTimeFrameSelected(newTimeFrameType: TimeFrameType) {
         // retrieve sessionDetail
         val sessionCardId: Int =
@@ -1746,34 +1758,6 @@ class SessionsViewModel(
         updateLiftSummary()
     }
 
-// TODO: remove before PR
-//    fun sessionDataFilterChipClicked(
-//        timeFrameType: TimeFrameType,
-//        sessionCardId: Int
-//    ) {
-//        val sessionDetail: SessionDetail =
-//            _sessionsUiState.value.sessionDetailMap[sessionCardId] ?: return
-//
-//        // first update the time frame option, then refresh the session collection
-//        _sessionsUiState.update { currentState ->
-//            currentState.copy(
-//                sessionTimeFrameFilterMap =
-//                    currentState.sessionTimeFrameFilterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
-//                        if (thisTimeFrameType == timeFrameType) {
-//                            thisTimeFrameOptionState.copy(
-//                                active = !thisTimeFrameOptionState.active
-//                            )
-//                        } else {
-//                            thisTimeFrameOptionState
-//                        }
-//                    }
-//            )
-//        }
-//
-//        setCollectionJob?.cancel()
-//        beginSetCollectionJob(sessionDetail)
-//    }
-
     private fun resetLiftSummary() {
         liftSummaryJob?.cancel()
         liftSummaryJob = null
@@ -2037,6 +2021,10 @@ data class SessionsUiState(
     val timeFramePendingRefresh: Boolean = false
 )
 
+/**
+ * Time Frame State data class object to track the state of any time frame. Each method which
+ * updates this "state" must return an updated instance of this object.
+ */
 data class TimeFrameState(
     val filterMap: Map<TimeFrameType, TimeFrameOptionState> = TimeFrameType.getDefaultFilterMap(),
     val pendingRefresh: Boolean = false,
@@ -2044,9 +2032,133 @@ data class TimeFrameState(
         TimeFrameOptionState(TimeFrameType.getDefaultTimeFrameType()).getDisplayLabel(),
     val sectionExpanded: Boolean = false,
     val sectionStage1Expanded: Boolean = false,
-    val sectionStage2Expanded: Boolean = false
+    val sectionStage2Expanded: Boolean = false,
+    val activeTimeFrameOptionState: TimeFrameOptionState = TimeFrameOptionState(TimeFrameType.getDefaultTimeFrameType())
 ) {
-    // TODO :)
+    /**
+     * Update the multiplier of the given timeFrameType by the given amount, and update
+     */
+    fun changeMultiplier(timeFrameType: TimeFrameType, amount: Int): TimeFrameState {
+        val timeFrameOptionState: TimeFrameOptionState = filterMap[timeFrameType]
+            ?: return this
+
+        if (timeFrameType.defaultMultiplier == -1) {
+            return this
+        }
+
+        val newMultiplier: Int = timeFrameOptionState.multiplier + amount
+
+        if (newMultiplier < 1) {
+            return this
+        }
+
+        // update multiplier
+        var updatedTimeFrameState: TimeFrameState =  this.copy(
+            filterMap = this.filterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
+                if (thisTimeFrameType == timeFrameType) {
+                    thisTimeFrameOptionState.copy(
+                        multiplier = newMultiplier
+                    )
+                } else {
+                    thisTimeFrameOptionState
+                }
+            }
+        )
+
+        // update activeTimeFrameOptionState
+        updatedTimeFrameState = updatedTimeFrameState.copy(
+            activeTimeFrameOptionState = this.filterMap.getActiveTimeFrameOptionState()
+                ?: return this
+        )
+
+        return updatedTimeFrameState
+    }
+
+    /**
+     * Updates the active time frame and display label; does not hide the refresh button.
+     */
+    fun timeFrameSelected(timeFrameType: TimeFrameType): TimeFrameState {
+        // set time frame to active
+        var updatedTimeFrame: TimeFrameState = this.copy(
+            filterMap = this.filterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
+                if (thisTimeFrameType == timeFrameType) {
+                    thisTimeFrameOptionState.copy(
+                        active = true
+                    )
+                } else {
+                    thisTimeFrameOptionState.copy(
+                        active = false
+                    )
+                }
+            }
+        )
+
+        // update active time frame option state
+        updatedTimeFrame = updatedTimeFrame.copy(
+            activeTimeFrameOptionState = updatedTimeFrame.filterMap[timeFrameType] ?: return this
+        )
+
+        // update display label
+        updatedTimeFrame = updatedTimeFrame.copy(
+            displayLabel = updatedTimeFrame.activeTimeFrameOptionState.getDisplayLabel()
+        )
+
+        return updatedTimeFrame
+    }
+
+    /**
+     * Shows/hides the refresh button
+     */
+    fun setPendingRefresh(isPendingRefresh: Boolean): TimeFrameState {
+        return this.copy(
+            pendingRefresh = isPendingRefresh
+        )
+    }
+
+    /**
+     * flips the status of open/closed.
+     */
+    fun toggleSection(): TimeFrameState {
+        return this.copy(
+            sectionExpanded = !this.sectionExpanded
+        )
+    }
+
+    /**
+     * Starts stage 1 of open animation
+     */
+    fun openStage1(): TimeFrameState {
+        return this.copy(
+            sectionStage1Expanded = true
+        )
+    }
+
+    /**
+     * Starts stage 2 of open animation
+     */
+    fun openStage2(): TimeFrameState {
+        return this.copy(
+            sectionStage2Expanded = true
+        )
+    }
+
+    /**
+     * Starts stage 1 of close animation (chronologically this is stage 2)
+     */
+    fun closeStage1(): TimeFrameState {
+        return this.copy(
+            sectionStage1Expanded = false
+        )
+    }
+
+    /**
+     * Starts stage 2 of close animation (chronologically this is stage 1)
+     */
+    fun closeStage2(): TimeFrameState {
+        return this.copy(
+            sectionStage2Expanded = false
+        )
+    }
 }
 
 data class FilterState(
@@ -2184,6 +2296,16 @@ fun Map<TimeFrameType, TimeFrameOptionState>.getActiveTimeFrameType(): TimeFrame
     for (timeFrameOptionState in this.values) {
         if (timeFrameOptionState.active) {
             return timeFrameOptionState.timeFrameType
+        }
+    }
+
+    return null
+}
+
+fun Map<TimeFrameType, TimeFrameOptionState>.getActiveTimeFrameOptionState(): TimeFrameOptionState? {
+    for (timeFrameOptionState in this.values) {
+        if (timeFrameOptionState.active) {
+            return timeFrameOptionState
         }
     }
 
