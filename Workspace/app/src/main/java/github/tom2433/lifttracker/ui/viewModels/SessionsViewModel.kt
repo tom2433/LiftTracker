@@ -106,10 +106,10 @@ class SessionsViewModel(
 
             val startDate: String? = _sessionsUiState.value.startDate
             val endDate: String? = _sessionsUiState.value.endDate
-            val activeTimeFrameType: TimeFrameType? =
-                _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType()
-            val lastNSessions: Int? = if (activeTimeFrameType == LAST_SESSION_ONLY) {
-                _sessionsUiState.value.timeFrameFilterMap[activeTimeFrameType]?.multiplier
+            val activeTimeFrameType: TimeFrameType =
+                _sessionsUiState.value.screenTimeFrameState.activeTimeFrameType
+            val lastNSessions: Int? = if (activeTimeFrameType == TimeFrameType.LAST_SESSION_ONLY) {
+                _sessionsUiState.value.screenTimeFrameState.filterMap[activeTimeFrameType]?.multiplier
             } else {
                 null
             }
@@ -234,10 +234,10 @@ class SessionsViewModel(
         filterCollectionJob = viewModelScope.launch {
             val startDate: String? = _sessionsUiState.value.startDate
             val endDate: String? = _sessionsUiState.value.endDate
-            val activeTimeFrameType: TimeFrameType? =
-                _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType()
-            val lastNSessions: Int? = if (activeTimeFrameType == LAST_SESSION_ONLY) {
-                _sessionsUiState.value.timeFrameFilterMap[activeTimeFrameType]?.multiplier
+            val activeTimeFrameType: TimeFrameType =
+                _sessionsUiState.value.screenTimeFrameState.activeTimeFrameType
+            val lastNSessions: Int? = if (activeTimeFrameType == TimeFrameType.LAST_SESSION_ONLY) {
+                _sessionsUiState.value.screenTimeFrameState.filterMap[activeTimeFrameType]?.multiplier
             } else {
                 null
             }
@@ -485,125 +485,6 @@ class SessionsViewModel(
             }
         }
     }
-
-//    /**
-//     * TODO: needs refactor
-//     */
-//    fun toggleTimeFrameSection() {
-//        // if open, close; otherwise open
-//        if (_sessionsUiState.value.timeFrameSectionExpanded) {
-//            closeTimeFrameSection()
-//        } else {
-//            openTimeFrameSection()
-//        }
-//    }
-//
-//    /**
-//     * TODO: needs refactor
-//     */
-//    fun toggleSessionTimeFrameSection() {
-//        if (_sessionsUiState.value.sessionTimeFrameSectionExpanded) {
-//            closeSessionTimeFrameSection()
-//        } else {
-//            openSessionTimeFrameSection()
-//        }
-//    }
-//
-//    /**
-//     * TODO: needs refactor
-//     */
-//    private fun openTimeFrameSection() {
-//        viewModelScope.launch {
-//            // set stage1 = true
-//            // and expanded = true
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    timeFrameSectionExpanded = true,
-//                    timeFrameSectionStage1Expanded = true
-//                )
-//            }
-//
-//            // delay 150 ms
-//            delay(150.milliseconds)
-//
-//            // set stage2 = true
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    timeFrameSectionStage2Expanded = true
-//                )
-//            }
-//        }
-//    }
-//
-//    /**
-//     * TODO: needs refactor
-//     */
-//    private fun openSessionTimeFrameSection() {
-//        viewModelScope.launch {
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    sessionTimeFrameSectionExpanded = true,
-//                    sessionTimeFrameSectionStage1Expanded = true
-//                )
-//            }
-//
-//            delay(150.milliseconds)
-//
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    sessionTimeFrameSectionStage2Expanded = true
-//                )
-//            }
-//        }
-//    }
-//
-//    /**
-//     * TODO: needs refactor
-//     */
-//    private fun closeSessionTimeFrameSection() {
-//        viewModelScope.launch {
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    sessionTimeFrameSectionExpanded = false,
-//                    sessionTimeFrameSectionStage2Expanded = false
-//                )
-//            }
-//
-//            delay(300.milliseconds)
-//
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    sessionTimeFrameSectionStage1Expanded = false
-//                )
-//            }
-//        }
-//    }
-//
-//    /**
-//     * TODO: needs refactor
-//     */
-//    private fun closeTimeFrameSection() {
-//        viewModelScope.launch {
-//            // set stage2 = false
-//            // and expanded = false
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    timeFrameSectionExpanded = false,
-//                    timeFrameSectionStage2Expanded = false
-//                )
-//            }
-//
-//            // delay 300 ms
-//            delay(300.milliseconds)
-//
-//            // set stage1 = false
-//            _sessionsUiState.update { currentState ->
-//                currentState.copy(
-//                    timeFrameSectionStage1Expanded = false
-//                )
-//            }
-//        }
-//    }
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun updateStartAndEndDate(
@@ -1069,7 +950,7 @@ class SessionsViewModel(
                 currentSessionLiftDetailMap = emptyMap(),
                 currentSessionDisplaySetList = emptyList(),
                 currentSessionSummary = SessionSummary(),
-                sessionTimeFrameFilterMap = TimeFrameType.getDefaultFilterMap()
+                sessionTimeFrameState = TimeFrameState()
             )
         }
         resetLiftSummary()
@@ -1080,9 +961,9 @@ class SessionsViewModel(
 
         setCollectionJob = viewModelScope.launch {
             val timeFrameType: TimeFrameType =
-                _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType() ?: ALL_TIME
+                _sessionsUiState.value.sessionTimeFrameState.activeTimeFrameType
             val timeFrameOptionState: TimeFrameOptionState =
-                _sessionsUiState.value.sessionTimeFrameFilterMap[timeFrameType] ?: return@launch
+                _sessionsUiState.value.sessionTimeFrameState.filterMap[timeFrameType] ?: return@launch
             val startDate: String? = timeFrameOptionState
                 .getStartDate(sessionDetail.sessionDateIso)
             val numSessionsToFetch: Int? = timeFrameOptionState.getNumSessionsToFetch()
@@ -1822,10 +1703,9 @@ class SessionsViewModel(
                     .filter { it.value.selected }
                     .firstNotNullOfOrNull { it }?.value ?: return resetLiftSummary()
             val timeFrameType: TimeFrameType =
-                _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType()
-                    ?: ALL_TIME
+                _sessionsUiState.value.sessionTimeFrameState.activeTimeFrameType
             val timeFrameOptionState: TimeFrameOptionState =
-                _sessionsUiState.value.sessionTimeFrameFilterMap[timeFrameType] ?: return
+                _sessionsUiState.value.sessionTimeFrameState.filterMap[timeFrameType] ?: return
             val startDate: String? = timeFrameOptionState
                 .getStartDate(sessionDetail.sessionDateIso)
             val numSessionsToFetch: Int? = timeFrameOptionState.getNumSessionsToFetch()
@@ -1851,136 +1731,15 @@ class SessionsViewModel(
         }
     }
 
-    /**
-     * TODO: needs refactor
-     */
-    fun increaseMultiplierForSessionTimeFrameType(timeFrameType: TimeFrameType) {
-        // update the corresponding TimeFrameType's multiplier
-        _sessionsUiState.update { currentState ->
-            currentState.copy(
-                sessionTimeFrameFilterMap = currentState.sessionTimeFrameFilterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
-                    if (thisTimeFrameType == timeFrameType) {
-                        thisTimeFrameOptionState.copy(
-                            multiplier = thisTimeFrameOptionState.multiplier + 1
-                        )
-                    } else {
-                        thisTimeFrameOptionState
-                    }
-                }
-            )
-        }
-
-        // if the modified TimeFrameOptionState is currently active, then indicate that the
-        // timeFrame is pending refresh
-        if (timeFrameType == _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType()) {
-            _sessionsUiState.update { currentState ->
-                currentState.copy(
-                    sessionTimeFramePendingRefresh = true
-                )
-            }
+    fun increaseMultiplierForTimeFrameType(target: TimeFrameTarget, timeFrameType: TimeFrameType) {
+        updateTimeFrameState(target) { timeFrameState ->
+            timeFrameState.changeMultiplier(timeFrameType, 1)
         }
     }
 
-    /**
-     * TODO: needs refactor
-     */
-    fun increaseMultiplierForTimeFrameType(timeFrameType: TimeFrameType) {
-        // update the corresponding TimeFrameType's multiplier
-        _sessionsUiState.update { currentState ->
-            currentState.copy(
-                timeFrameFilterMap = currentState.timeFrameFilterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
-                    if (thisTimeFrameType == timeFrameType) {
-                        thisTimeFrameOptionState.copy(
-                            multiplier = thisTimeFrameOptionState.multiplier + 1
-                        )
-                    } else {
-                        thisTimeFrameOptionState
-                    }
-                }
-            )
-        }
-
-        // if the modified TimeFrameOptionState is currently active, then indicate that the
-        // timeFrame is pending refresh
-        if (timeFrameType == _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType()) {
-            _sessionsUiState.update { currentState ->
-                currentState.copy(
-                    timeFramePendingRefresh = true
-                )
-            }
-        }
-    }
-
-    /**
-     * TODO: needs refactor
-     */
-    fun decreaseMultiplierForSessionTimeFrameType(timeFrameType: TimeFrameType) {
-        // only update the corresponding TimeFrameType's multiplier if the current multiplier is
-        // greater than 1
-        if ((_sessionsUiState.value.sessionTimeFrameFilterMap[timeFrameType]?.multiplier ?: 0) <= 1) {
-            return
-        }
-
-        // update the corresponding TimeFrameType's multiplier
-        _sessionsUiState.update { currentState ->
-            currentState.copy(
-                sessionTimeFrameFilterMap = currentState.sessionTimeFrameFilterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
-                    if (thisTimeFrameType == timeFrameType) {
-                        thisTimeFrameOptionState.copy(
-                            multiplier = thisTimeFrameOptionState.multiplier - 1
-                        )
-                    } else {
-                        thisTimeFrameOptionState
-                    }
-                }
-            )
-        }
-
-        // if the modified TimeFrameOptionState is currently active, then indicate that the
-        // timeFrame is pending refresh
-        if (timeFrameType == _sessionsUiState.value.sessionTimeFrameFilterMap.getActiveTimeFrameType()) {
-            _sessionsUiState.update { currentState ->
-                currentState.copy(
-                    sessionTimeFramePendingRefresh = true
-                )
-            }
-        }
-    }
-
-    /**
-     * TODO: needs refactor
-     */
-    fun decreaseMultiplierForTimeFrameType(timeFrameType: TimeFrameType) {
-        // only update the corresponding TimeFrameType's multiplier if the current multiplier is
-        // greater than 1
-        if ((_sessionsUiState.value.timeFrameFilterMap[timeFrameType]?.multiplier ?: 0) <= 1) {
-            return
-        }
-
-        // update the corresponding TimeFrameType's multiplier
-        _sessionsUiState.update { currentState ->
-            currentState.copy(
-                timeFrameFilterMap = currentState.timeFrameFilterMap.mapValues { (thisTimeFrameType, thisTimeFrameOptionState) ->
-                    if (thisTimeFrameType == timeFrameType) {
-                        thisTimeFrameOptionState.copy(
-                            multiplier = thisTimeFrameOptionState.multiplier - 1
-                        )
-                    } else {
-                        thisTimeFrameOptionState
-                    }
-                }
-            )
-        }
-
-
-        // if the modified TimeFrameOptionState is currently active, then indicate that the
-        // timeFrame is pending refresh
-        if (timeFrameType == _sessionsUiState.value.timeFrameFilterMap.getActiveTimeFrameType()) {
-            _sessionsUiState.update { currentState ->
-                currentState.copy(
-                    timeFramePendingRefresh = true
-                )
-            }
+    fun decreaseMultiplierForTimeFrameType(target: TimeFrameTarget, timeFrameType: TimeFrameType) {
+        updateTimeFrameState(target) { timeFrameState ->
+            timeFrameState.changeMultiplier(timeFrameType, -1)
         }
     }
 
