@@ -22,7 +22,7 @@ data class TimeFrameState(
     val sectionExpanded: Boolean = false,
     val sectionStage1Expanded: Boolean = false,
     val sectionStage2Expanded: Boolean = false,
-    val activeTimeFrameOptionState: TimeFrameOptionState = TimeFrameOptionState(TimeFrameType.getDefaultTimeFrameType())
+    val activeTimeFrameType: TimeFrameType = TimeFrameType.getDefaultTimeFrameType()
 ) {
     /**
      * Update the multiplier of the given timeFrameType by the given amount, and update
@@ -54,17 +54,11 @@ data class TimeFrameState(
             }
         )
 
-        // update activeTimeFrameOptionState
-        updatedTimeFrameState = updatedTimeFrameState.copy(
-            activeTimeFrameOptionState = this.filterMap.getActiveTimeFrameOptionState()
-                ?: return this
-        )
-
         return updatedTimeFrameState
     }
 
     /**
-     * Updates the active time frame and display label; does not hide the refresh button.
+     * Updates the active time frame and display label; does not hide refresh button
      */
     fun timeFrameSelected(timeFrameType: TimeFrameType): TimeFrameState {
         // set time frame to active
@@ -84,12 +78,13 @@ data class TimeFrameState(
 
         // update active time frame option state
         updatedTimeFrame = updatedTimeFrame.copy(
-            activeTimeFrameOptionState = updatedTimeFrame.filterMap[timeFrameType] ?: return this
+            activeTimeFrameType = timeFrameType
         )
 
         // update display label
         updatedTimeFrame = updatedTimeFrame.copy(
-            displayLabel = updatedTimeFrame.activeTimeFrameOptionState.getDisplayLabel()
+            displayLabel = updatedTimeFrame.filterMap[timeFrameType]?.getDisplayLabel()
+                ?: updatedTimeFrame.displayLabel
         )
 
         return updatedTimeFrame
